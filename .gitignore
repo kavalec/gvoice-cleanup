@@ -1,0 +1,15 @@
+# Your Google sign-in lives here. Never commit or share it.
+chrome-profile/
+# Logs list the names and numbers of deleted items.
+logs/
+# Your own settings (may contain your Google account address).
+gvoice-cleanup.toml
+
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.pytest_cache/

@@ -1,0 +1,97 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Fake Google Voice (for tests)</title>
+<style>
+  cdk-virtual-scroll-viewport { display: block; height: 240px; overflow-y: auto; border: 1px solid #ccc; }
+  li.list-item { height: 60px; list-style: none; border-bottom: 1px solid #eee; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<!--
+  A tiny imitation of the Google Voice web app, served by tests/test_browser.py
+  in place of voice.google.com. Items live in localStorage, so deletions
+  survive reloads. Like the real thing, a page load only shows the first
+  BATCH items, so older items appear only after a reload.
+-->
+<div id="list"></div>
+<div id="detail" class="hidden"><button aria-label="More options">&#8942;</button></div>
+<div id="menu" class="hidden">
+  <div role="menuitem">Block number</div>
+  <div role="menuitem" id="menu-delete">Delete</div>
+</div>
+<div id="dialog" role="dialog" class="hidden">
+  <p>Delete this conversation? It's permanently deleted and cannot be undone.</p>
+  <button id="cancel">Cancel</button>
+  <button id="confirm">Delete</button>
+</div>
+<script>
+(function () {
+  const BATCH = window.FAKE_BATCH || 6;
+  const SECTIONS = ["voicemail", "messages", "spam"];
+  let parts = location.pathname.split("/").filter(Boolean);
+  let section = parts[parts.length - 1];
+  const misroute = window.FAKE_MISROUTE || {};
+  if (misroute[section]) {
+    // Imitate a section switch that silently lands somewhere else.
+    section = misroute[section];
+    history.replaceState(null, "", "/u/0/" + section);
+  }
+  if (SECTIONS.indexOf(section) < 0) { document.body.textContent = "unknown page"; return; }
+
+  const storeKey = "fake:" + section;
+  const load = () => JSON.parse(localStorage.getItem(storeKey) || "[]");
+  const save = (items) => localStorage.setItem(storeKey, JSON.stringify(items));
+  let shown = load().slice(0, BATCH);
+  let openKey = null;
+
+  const $ = (id) => document.getElementById(id);
+  const hide = (id) => $(id).classList.add("hidden");
+  const show = (id) => $(id).classList.remove("hidden");
+
+  function render() {
+    const list = $("list");
+    list.innerHTML = "";
+    if (!shown.length) return;              // empty sections draw no list
+    const vp = document.createElement("cdk-virtual-scroll-viewport");
+    const ul = document.createElement("ul");
+    for (const it of shown) {
+      const li = document.createElement("li");
+      li.className = "list-item";
+      li.setAttribute("data-store-key", it.key);
+      const btn = document.createElement("div");
+      btn.setAttribute("role", "button");
+      btn.textContent = it.text;
+      btn.addEventListener("click", () => { openKey = it.key; show("detail"); });
+      li.appendChild(btn);
+      ul.appendChild(li);
+    }
+    vp.appendChild(ul);
+    list.appendChild(vp);
+  }
+
+  document.querySelector('[aria-label="More options"]')
+    .addEventListener("click", () => { if (openKey) show("menu"); });
+  $("menu-delete").addEventListener("click", () => { hide("menu"); show("dialog"); });
+  $("cancel").addEventListener("click", () => hide("dialog"));
+  $("confirm").addEventListener("click", () => {
+    const key = openKey;
+    hide("dialog"); hide("detail"); openKey = null;
+    setTimeout(() => {                      // the real app updates a moment later
+      save(load().filter((it) => it.key !== key));
+      shown = shown.filter((it) => it.key !== key);
+      render();
+    }, 50);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { hide("menu"); hide("dialog"); }
+  });
+
+  // Draw the list a moment after load, like the real app.
+  setTimeout(render, 100);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+# Clean Google Voice at 3:00 AM on the 1st of every month.
+# Add with:  crontab -e   (then paste the line, with your own paths)
+#
+# min hour day month weekday  command
+0 3 1 * * /path/to/gvoice-cleanup/scripts/run_scheduled.sh --config /path/to/gvoice-cleanup/gvoice-cleanup.toml
+#
+# Try it safely first: add --dry-run at the end of the line, wait for it to
+# run, and read logs/scheduled.txt.
